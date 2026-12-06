@@ -15,6 +15,7 @@ Linux support for the LCD of the **ASUS ROG Strix LC III LCD** AIO cooler (USB `
 ## Install from source
 
 ```bash
+cd backend
 cmake --preset release -DCMAKE_INSTALL_PREFIX="$HOME/.local"
 cmake --build --preset release
 cmake --install build/release
@@ -63,7 +64,7 @@ systemctl --user enable --now ~/.local/lib/systemd/user/strix-lcd.service
 |---|---|
 | `scripts/dev.sh` | Debug build (ASan/UBSan), runs the tests, then runs the daemon in the foreground |
 | `scripts/build.sh` | Release build |
-| `ctest --preset dev` | Tests only |
+| `ctest --preset dev` (in `backend/`) | Tests only |
 
 Stop the service before `scripts/dev.sh`: both would write to the cooler.
 
@@ -71,17 +72,18 @@ Stop the service before `scripts/dev.sh`: both would write to the cooler.
 
 | Path | Responsibility |
 |---|---|
-| `src/main.cpp` | Entry point |
-| `src/config.cppm` | Loads and validates the config file, reloads it when it changes |
-| `src/core/daemon.cppm` | Loop: applies the config on start, reconnect or change; sends the sensors every 2 s |
-| `src/core/sensors.cppm` | Reads the temperature of a configured `source` |
-| `src/hardware/cooler.cppm` | Finds the cooler's `hidraw` node and sends report sequences |
-| `src/hardware/hwmon.cppm` | Finds and reads `hwmon` sensors (`k10temp`, `nvme`) |
-| `src/hardware/nvidia.cppm` | Reads the GPU temperature through NVML, loaded with `dlopen` |
-| `src/utils/packets.cppm` | Builds HID reports (pure) |
-| `src/consts/` | Protocol constants and display settings |
-| `include/` | Types, JSON mapping (`schemas/`) and logger, mirroring `src/` |
-| `testing/unit/` | GoogleTest. Reports are checked byte for byte against Armoury Crate captures. Hardware tests read the real sensors and cooler and skip what is absent |
+| `backend/src/main.cpp` | Daemon entry point |
+| `backend/src/config.cppm` | Loads and validates the config file, reloads it when it changes |
+| `backend/src/core/daemon.cppm` | Loop: applies the config on start, reconnect or change; sends the sensors every 2 s |
+| `backend/src/core/sensors.cppm` | Reads the temperature of a configured `source` |
+| `backend/src/hardware/cooler.cppm` | Finds the cooler's `hidraw` node and sends report sequences |
+| `backend/src/hardware/hwmon.cppm` | Finds and reads `hwmon` sensors (`k10temp`, `nvme`) |
+| `backend/src/hardware/nvidia.cppm` | Reads the GPU temperature through NVML, loaded with `dlopen` |
+| `backend/src/utils/packets.cppm` | Builds HID reports (pure) |
+| `backend/src/consts/` | Protocol constants and display settings |
+| `backend/include/` | Types, JSON mapping (`schemas/`) and logger, mirroring `src/` |
+| `backend/testing/unit/` | GoogleTest. Reports are checked byte for byte against Armoury Crate captures. Hardware tests read the real sensors and cooler and skip what is absent |
+| `backend/systemd/`, `backend/udev/` | User service unit and device access rule |
 | `scripts/vm.sh`, `scripts/capture.sh` | Windows VM with USB passthrough and `usbmon` capture, to reverse more features |
 
 ## Protocol

@@ -13,9 +13,9 @@ for arg in "$@"; do
 done
 
 if $CLEAN; then
-  rm -rf "$ROOT/build/dev"
+  rm -rf "$ROOT/backend/build/dev"
 fi
 
-(cd "$ROOT" && cmake --preset dev && cmake --build --preset dev && ctest --preset dev)
-ln -sfn build/dev/compile_commands.json "$ROOT/compile_commands.json"
-exec "$ROOT/build/dev/strix-lcd-daemon"
+(cd "$ROOT/backend" && cmake --preset dev && cmake --build --preset dev && ctest --preset dev)
+ln -sfn build/dev/compile_commands.json "$ROOT/backend/compile_commands.json"
+exec "$ROOT/backend/build/dev/strix-lcd-daemon"
