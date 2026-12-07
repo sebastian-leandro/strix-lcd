@@ -4,15 +4,21 @@
 #include <filesystem>
 #include <fstream>
 #include <stdexcept>
+#include <iterator>
+#include <optional>
 #include <string>
 
+#include <nlohmann/json.hpp>
+
 #include "config.hh"
+#include "schemas/parse.hh"
 
 import StrixLcd.Config;
 
 using StrixLcd::Config;
 using StrixLcd::EMode;
 using StrixLcd::ESource;
+using StrixLcd::SConfig;
 
 namespace {
   class ConfigFile : public testing::Test {
@@ -31,6 +37,11 @@ namespace {
     protected: void Save (const std::string& json, std::chrono::seconds age) {
       std::ofstream(file) << json;
       std::filesystem::last_write_time(file, std::filesystem::file_time_type::clock::now() - age);
+    }
+
+    protected: std::string Content () const {
+      std::ifstream stream(file);
+      return { std::istreambuf_iterator<char>(stream), {} };
     }
   };
 }
@@ -126,4 +137,44 @@ TEST_F(ConfigFile, DeletedFileRestoresDefaults) {
   std::filesystem::remove(file);
   EXPECT_TRUE(Config::Refresh());
   EXPECT_EQ(Config::Current.brightness, 30);
+}
+
+TEST_F(ConfigFile, InvalidFileOnOpenKeepsDefaults) {
+  Save(R"({ "brightness": 500 })", std::chrono::seconds(20));
+  const std::optional<std::string> error = Config::Open(file);
+  ASSERT_TRUE(error.has_value());
+  EXPECT_EQ(*error, "brightness must be between 0 and 100");
+  EXPECT_EQ(Config::Current.brightness, 30);
+}
+
+TEST_F(ConfigFile, SavedConfigLoadsBack) {
+  EXPECT_FALSE(Config::Open(file).has_value());
+  SConfig config;
+  config.mode = EMode::Clock;
+  config.clockFace = 3;
+  config.sensors.push_back({ .label = "GPU", .source = ESource::Gpu });
+  config.style.valueColor = "#57c2fe";
+  Config::Save(config);
+
+  Config::Initialize(file);
+  EXPECT_EQ(nlohmann::json(Config::Current), nlohmann::json(config));
+  EXPECT_FALSE(Config::Refresh());
+}
+
+TEST_F(ConfigFile, SaveCreatesConfigDirectory) {
+  file = root / "nested" / "config.json";
+  Config::Open(file);
+  Config::Save({});
+  EXPECT_TRUE(std::filesystem::exists(file));
+}
+
+TEST_F(ConfigFile, SaveRejectsInvalidConfigAndKeepsFile) {
+  Save(R"({ "brightness": 80 })", std::chrono::seconds(20));
+  Config::Open(file);
+
+  SConfig config;
+  config.brightness = 500;
+  EXPECT_THROW(Config::Save(config), std::invalid_argument);
+  EXPECT_EQ(Content(), R"({ "brightness": 80 })");
+  EXPECT_EQ(Config::Current.brightness, 80);
 }

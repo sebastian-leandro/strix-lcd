@@ -4,8 +4,10 @@ module;
 #include <cctype>
 #include <cstdlib>
 #include <filesystem>
+#include <format>
 #include <fstream>
 #include <iterator>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -29,22 +31,49 @@ export namespace StrixLcd {
     private: static constexpr size_t Color_Length = 7;
     private: static constexpr int Full_Turn = 360;
     private: static constexpr int Rotation_Step = 90;
+    private: static constexpr int Json_Indent = 2;
 
     private: static inline std::filesystem::path file;
     private: static inline std::filesystem::file_time_type loadedAt {};
 
     public: static void Initialize (const std::filesystem::path& path = DefaultPath()) {
+      if (const std::optional<std::string> error = Open(path)) {
+        Logger::Error(ELogDomain::Config, "invalid {}: {}", file.string(), *error);
+        std::exit(1);
+      }
+    }
+
+    public: static std::optional<std::string> Open (const std::filesystem::path& path = DefaultPath()) {
       file = path;
       loadedAt = {};
       Current = {};
-      if (!std::filesystem::exists(file)) return Logger::Info(ELogDomain::Config, "{} not found, using defaults", file.string());
+      if (!std::filesystem::exists(file)) {
+        Logger::Info(ELogDomain::Config, "{} not found, using defaults", file.string());
+        return std::nullopt;
+      }
 
       try {
         Load();
+        return std::nullopt;
       } catch (const std::invalid_argument& error) {
-        Logger::Error(ELogDomain::Config, "invalid {}: {}", file.string(), error.what());
-        std::exit(1);
+        return error.what();
       }
+    }
+
+    public: static void Save (const SConfig& config) {
+      Validate(config);
+      const std::filesystem::path temporary = std::filesystem::path(file).concat(".tmp");
+      std::filesystem::create_directories(file.parent_path());
+
+      std::ofstream stream(temporary);
+      stream << nlohmann::json(config).dump(Json_Indent) << '\n';
+      stream.close();
+      if (!stream) throw std::runtime_error(std::format("cannot write {}", temporary.string()));
+
+      std::filesystem::rename(temporary, file);
+      loadedAt = std::filesystem::last_write_time(file);
+      Current = config;
+      Logger::Info(ELogDomain::Config, "saved {}", file.string());
     }
 
     public: static bool Refresh () {
