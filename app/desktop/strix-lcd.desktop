@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Strix LCD
+Comment=Configure the LCD of the ROG Strix LC III cooler
+Exec=strix-lcd
+Icon=video-display
+Categories=Settings;HardwareSettings;
+Terminal=false

@@ -46,6 +46,10 @@ target_sources(StrixLcd_Lib PUBLIC
 target_include_directories(StrixLcd_Lib PUBLIC include)
 target_link_libraries(StrixLcd_Lib PUBLIC StrixLcd_Flags nlohmann_json::nlohmann_json ${CMAKE_DL_LIBS})
 
+if(NOT PROJECT_IS_TOP_LEVEL)
+  return()
+endif()
+
 # ==========================================================
 # Daemon executable
 # ==========================================================

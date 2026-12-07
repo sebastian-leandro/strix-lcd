@@ -2,7 +2,7 @@
 
 Linux support for the LCD of the **ASUS ROG Strix LC III LCD** AIO cooler (USB `0b05:1b4f`). Shows CPU, GPU and NVMe temperatures on the pump screen without Armoury Crate or a Windows VM.
 
-> Status: early. The daemon is configured through a JSON file. A desktop app to edit it is planned.
+> Status: early. A background daemon drives the cooler; a desktop app edits its JSON config and controls the service.
 
 ## Requirements
 
@@ -11,6 +11,7 @@ Linux support for the LCD of the **ASUS ROG Strix LC III LCD** AIO cooler (USB `
 - CMake ≥ 3.28, Ninja, Clang with C++26 modules support (tested: Clang 23, CMake 4.5)
 - nlohmann_json ≥ 3.11 (downloaded at configure time when not installed)
 - GoogleTest, only for tests (`-DSTRIX_BUILD_TESTS=OFF` skips them)
+- Desktop app only: WebKitGTK 4.1 (`webkit2gtk-4.1`), Node.js and pnpm at build time (webview is downloaded at configure time)
 
 ## Install from source
 
@@ -26,8 +27,25 @@ sudo udevadm control --reload && sudo udevadm trigger
 systemctl --user enable --now ~/.local/lib/systemd/user/strix-lcd.service
 ```
 
+Desktop app (optional):
+
+```bash
+cd app
+cmake --preset release -DCMAKE_INSTALL_PREFIX="$HOME/.local"
+cmake --build --preset release
+cmake --install build/release
+```
+
 - The udev rule gives the logged-in user access to the cooler (`uaccess`), so the daemon runs without root.
 - Logs: `journalctl --user -u strix-lcd -f`
+
+## Desktop app
+
+`strix-lcd` (menu entry "Strix LCD") edits every config key with a live preview of the screen and starts, stops or enables the service at login.
+
+- Changes are written only on **Apply**; the daemon picks them up within 2 s.
+- An invalid config file opens with defaults and shows the error; Apply overwrites it.
+- The preview approximates the firmware's rendering and shows live sensor values.
 
 ## Configuration
 
@@ -62,9 +80,10 @@ systemctl --user enable --now ~/.local/lib/systemd/user/strix-lcd.service
 
 | Command | Does |
 |---|---|
-| `scripts/dev.sh` | Debug build (ASan/UBSan), runs the tests, then runs the daemon in the foreground |
-| `scripts/build.sh` | Release build |
-| `ctest --preset dev` (in `backend/`) | Tests only |
+| `scripts/dev.sh` | Debug builds (ASan/UBSan) and tests, then runs the daemon, the Vite dev server and the app (hot reload) |
+| `scripts/build.sh` | Release builds; the app embeds the client build |
+| `--backend-only`, `--app-only`, `--clean` | Flags for both scripts |
+| `ctest --preset dev` (in `backend/` or `app/`), `pnpm test` (in `client/`) | Tests only |
 
 Stop the service before `scripts/dev.sh`: both would write to the cooler.
 
@@ -84,6 +103,13 @@ Stop the service before `scripts/dev.sh`: both would write to the cooler.
 | `backend/include/` | Types, JSON mapping (`schemas/`) and logger, mirroring `src/` |
 | `backend/testing/unit/` | GoogleTest. Reports are checked byte for byte against Armoury Crate captures. Hardware tests read the real sensors and cooler and skip what is absent |
 | `backend/systemd/`, `backend/udev/` | User service unit and device access rule |
+| `app/src/main.cpp` | App entry point |
+| `app/src/ui/window.cppm` | webview window; loads the client and dispatches JS calls to C++ |
+| `app/src/core/bridge.cppm` | Functions exposed to JS: config, sensors, service |
+| `app/src/system/service.cppm` | `systemctl --user` for the daemon unit |
+| `app/testing/unit/` | GoogleTest for the bridge and service control |
+| `client/src/` | React UI: `api/` (bridge calls), `hooks/`, `components/`, `types/`, `constants/`, `utils/` |
+| `client/testing/unit/` | Vitest |
 | `scripts/vm.sh`, `scripts/capture.sh` | Windows VM with USB passthrough and `usbmon` capture, to reverse more features |
 
 ## Protocol
@@ -113,6 +139,9 @@ HID interface 1, report ID `0xEC`, 64-byte reports. Reverse-engineered from Armo
 - The config is applied as Armoury Crate does on Apply (full sequence), because the firmware ignores partial updates.
 - User service: starts at login and runs without root thanks to the `uaccess` udev rule.
 - C++26 modules, static classes with `static inline` state, types in `include/`.
+- Desktop app: React in a system WebKitGTK webview, not Electron or Qt WebEngine. The native side stays in C++ and reuses the backend's config validation; JS calls C++ through webview bindings, so there is no HTTP server or open port. ~360 MB PSS while open, nothing when closed.
+- The client builds into a single HTML file embedded in the binary with `#embed`: one executable, no asset paths to install.
+- webview 0.12 is built as a C++17 static library and used through its C API: its header-only C++ API does not compile under C++26, and the C API keeps GTK headers out of the modules.
 
 ## License
 

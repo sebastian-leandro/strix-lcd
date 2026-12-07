@@ -1,0 +1,66 @@
+#include <gtest/gtest.h>
+
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <stdexcept>
+
+#include <nlohmann/json.hpp>
+
+import StrixLcd.App.Core.Bridge;
+
+using StrixLcd::App::Core::Bridge;
+
+namespace {
+  class BridgeConfig : public testing::Test {
+    protected: std::filesystem::path root = std::filesystem::path(testing::TempDir()) / "strix-lcd-bridge";
+    protected: std::filesystem::path file = root / "strix-lcd" / "config.json";
+
+    protected: void SetUp () override {
+      std::filesystem::remove_all(root);
+      setenv("XDG_CONFIG_HOME", root.c_str(), 1);
+    }
+
+    protected: void TearDown () override {
+      std::filesystem::remove_all(root);
+    }
+  };
+}
+
+TEST_F(BridgeConfig, MissingFileLoadsDefaults) {
+  const nlohmann::json loaded = Bridge::LoadConfig(nlohmann::json::array());
+  EXPECT_EQ(loaded["config"], loaded["defaults"]);
+  EXPECT_TRUE(loaded["error"].is_null());
+}
+
+TEST_F(BridgeConfig, SavedConfigLoadsBack) {
+  nlohmann::json config = Bridge::LoadConfig(nlohmann::json::array())["defaults"];
+  config["brightness"] = 70;
+  config["sensors"].push_back({ { "label", "GPU" }, { "source", "gpu" } });
+  Bridge::SaveConfig(nlohmann::json::array({ config }));
+
+  EXPECT_TRUE(std::filesystem::exists(file));
+  EXPECT_EQ(Bridge::LoadConfig(nlohmann::json::array())["config"], config);
+}
+
+TEST_F(BridgeConfig, InvalidConfigIsRejected) {
+  nlohmann::json config = Bridge::LoadConfig(nlohmann::json::array())["defaults"];
+  config["rotation"] = 45;
+  EXPECT_THROW(Bridge::SaveConfig(nlohmann::json::array({ config })), std::invalid_argument);
+  EXPECT_FALSE(std::filesystem::exists(file));
+}
+
+TEST_F(BridgeConfig, InvalidFileLoadsDefaultsWithError) {
+  std::filesystem::create_directories(file.parent_path());
+  std::ofstream(file) << R"({ "mode": )";
+
+  const nlohmann::json loaded = Bridge::LoadConfig(nlohmann::json::array());
+  EXPECT_EQ(loaded["config"], loaded["defaults"]);
+  EXPECT_TRUE(loaded["error"].is_string());
+}
+
+TEST(Bridge, ReadsOneValuePerSource) {
+  const nlohmann::json values = Bridge::ReadSensors(nlohmann::json::array({ { "cpu", "nvme", "gpu" } }));
+  ASSERT_EQ(values.size(), 3U);
+  for (const nlohmann::json& value : values) EXPECT_TRUE(value.is_number() || value.is_null());
+}

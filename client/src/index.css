@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+@theme {
+  --color-accent: oklch(0.8 0.13 225);
+  --color-glow: oklch(0.66 0.22 330);
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-zinc-950 text-zinc-100 antialiased select-none;
+  background-image:
+    radial-gradient(60rem 40rem at 0% -10%, oklch(0.8 0.13 225 / 0.12), transparent 60%),
+    radial-gradient(50rem 40rem at 100% 110%, oklch(0.66 0.22 330 / 0.1), transparent 60%);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  @apply rounded-full bg-white/10 hover:bg-white/20;
+}
