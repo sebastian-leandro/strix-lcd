@@ -1,6 +1,6 @@
 # strix-lcd
 
-Linux support for the LCD of the **ASUS ROG Strix LC III LCD** AIO cooler (USB `0b05:1b4f`). Shows CPU, GPU and NVMe temperatures on the pump screen and runs fan and pump curves, without Armoury Crate or a Windows VM.
+Linux support for the LCD of the **ASUS ROG Strix LC III LCD** AIO cooler (USB `0b05:1b4f`). Shows CPU, GPU and NVMe temperatures on the pump screen, runs fan and pump curves and sets the motherboard ARGB effect, without Armoury Crate or a Windows VM.
 
 > Status: early. A background daemon drives the cooler and the fans; a desktop app edits its JSON config and controls the service.
 
@@ -9,6 +9,7 @@ Linux support for the LCD of the **ASUS ROG Strix LC III LCD** AIO cooler (USB `
 - Linux with `hidraw`
 - Sensors: AMD CPU (`k10temp`), NVMe (`nvme`), NVIDIA GPU through NVML (`libnvidia-ml.so.1`, shipped with the driver, loaded only when a GPU sensor is configured)
 - Fan curves: a Nuvoton `nct67xx` Super I/O (`nct6775` driver)
+- Lighting: an ASRock board with a Polychrome v1 controller (firmware 2.x) on `SMBus PIIX4 adapter port 1` (AMD), `i2c-dev` module
 - CMake ≥ 3.28, Ninja, Clang with C++26 modules support (tested: Clang 23, CMake 4.5)
 - nlohmann_json ≥ 3.11 (downloaded at configure time when not installed)
 - GoogleTest, only for tests (`-DSTRIX_BUILD_TESTS=OFF` skips them)
@@ -23,6 +24,7 @@ cmake --build --preset release
 cmake --install build/release
 
 sudo cp sysusers/strix-lcd.conf /etc/sysusers.d/ && sudo systemd-sysusers
+sudo cp modules-load/strix-lcd.conf /etc/modules-load.d/ && sudo modprobe i2c-dev
 sudo usermod -aG strix-lcd "$USER"
 sudo cp udev/70-strix-lcd.rules /etc/udev/rules.d/
 sudo udevadm control --reload && sudo udevadm trigger
@@ -39,7 +41,7 @@ cmake --build --preset release
 cmake --install build/release
 ```
 
-- The udev rule gives the logged-in user access to the cooler (`uaccess`) and lets the `strix-lcd` group set fan speeds, so the daemon runs without root. Log out and back in after joining the group.
+- The udev rule gives the logged-in user access to the cooler and to the SMBus port of the RGB controller (`uaccess`), and lets the `strix-lcd` group set fan speeds, so the daemon runs without root. Log out and back in after joining the group.
 - Logs: `journalctl --user -u strix-lcd -f`
 
 ## Desktop app
@@ -76,6 +78,7 @@ cmake --install build/release
 | `brightness` | `0`–`100` | `30` |
 | `rotation` | `0`, `90`, `180`, `270` | `0` |
 | `cooling` | Fan curves, see below | `[]`: the BIOS keeps control |
+| `lighting` | Motherboard ARGB effect, see below | absent: lights untouched |
 
 - Missing file: defaults. Invalid file at startup: the daemon logs the error and exits. Invalid file while running: the previous config stays and a warning is logged.
 - An unreadable sensor shows `--`.
@@ -101,6 +104,21 @@ cmake --install build/release
 - An unreadable sensor runs its channels at 100 %.
 - A channel removed from `cooling`, and every channel when the daemon stops or crashes (`ExecStopPost=strix-lcd-daemon --release`), goes back to the mode and speed the BIOS set.
 
+### Lighting
+
+```json
+"lighting": { "effect": "breathing", "color": "#e50007", "speed": 50 }
+```
+
+| Key | Values | Default |
+|---|---|---|
+| `effect` | `off`, `static`, `breathing`, `strobe`, `spectrum`, `random`, `wave`, `spring`, `stack`, `cram`, `scan`, `neon`, `water`, `rainbow` | `static` |
+| `color` | `#rrggbb`, used by `static`, `breathing`, `strobe`, `spring`, `stack`, `cram`, `scan`, `neon`, `water` | `#ff0000` |
+| `speed` | `0` (slowest) to `100` (fastest); ignored by `off` and `static` | `50` |
+
+- Drives the addressable header (`ADDR_LED`). The controller runs the effect and keeps it after a reboot.
+- Written only when `lighting` changes, because the controller saves every change to its flash. Removing the key leaves the last effect on.
+
 ## Development
 
 | Command | Does |
@@ -121,16 +139,19 @@ Stop the service before `scripts/dev.sh`: both would write to the cooler.
 | `backend/src/core/daemon.cppm` | Loop: applies the config on start, reconnect or change; sends the sensors every 2 s |
 | `backend/src/core/sensors.cppm` | Reads the temperature of a configured `source` |
 | `backend/src/core/cooling.cppm` | Applies the fan curves every update; returns channels to the BIOS |
+| `backend/src/core/lighting.cppm` | Applies `lighting` when it changes |
 | `backend/src/hardware/cooler.cppm` | Finds the cooler's `hidraw` node and sends report sequences |
 | `backend/src/hardware/hwmon.cppm` | Finds `hwmon` chips and reads their temperatures (`k10temp`, `nvme`) |
+| `backend/src/hardware/polychrome.cppm` | Finds the ASRock RGB controller on the SMBus and sends block writes |
 | `backend/src/hardware/fans.cppm` | Reads RPM and sets `pwm` speeds; saves the BIOS mode in `$XDG_RUNTIME_DIR/strix-lcd/fans.json` to restore it |
 | `backend/src/hardware/nvidia.cppm` | Reads the GPU temperature through NVML, loaded with `dlopen` |
 | `backend/src/utils/packets.cppm` | Builds HID reports (pure) |
 | `backend/src/utils/curve.cppm` | Curve interpolation and speed ramp (pure) |
+| `backend/src/utils/effects.cppm`, `backend/src/utils/color.cppm` | Builds Polychrome writes; parses `#rrggbb` (pure) |
 | `backend/src/consts/` | Protocol constants and display settings |
 | `backend/include/` | Types, JSON mapping (`schemas/`) and logger, mirroring `src/` |
 | `backend/testing/unit/` | GoogleTest. Reports are checked byte for byte against Armoury Crate captures. Hardware tests read the real sensors and cooler and skip what is absent |
-| `backend/systemd/`, `backend/udev/`, `backend/sysusers/` | User service unit, device access rule and the `strix-lcd` group |
+| `backend/systemd/`, `backend/udev/`, `backend/sysusers/`, `backend/modules-load/` | User service unit, device access rule, the `strix-lcd` group and `i2c-dev` loading |
 | `app/src/main.cpp` | App entry point |
 | `app/src/ui/window.cppm` | webview window; loads the client and dispatches JS calls to C++ |
 | `app/src/core/bridge.cppm` | Functions exposed to JS: config, sensors, service |
@@ -160,12 +181,26 @@ HID interface 1, report ID `0xEC`, 64-byte reports. Reverse-engineered from Armo
 - A display change only takes effect after the full sequence Armoury Crate sends on Apply: `dc`, `11`, `5e`, `5d`, `51`. A lone `5e` is ignored.
 - The firmware draws text, clocks and built-in backgrounds itself; the bulk interface (interface 0) is only used to upload custom images.
 
+### Motherboard lighting (ASRock Polychrome v1)
+
+SMBus address `0x6A`, block reads and writes. Register map from OpenRGB's Polychrome v1 driver (GPL-2.0-or-later); verified on a B450M with firmware 2.11.
+
+| Register | Meaning |
+|---|---|
+| `0x00` | Firmware version, major and minor |
+| `0x32` ← `00` | Written before every effect change |
+| `0x31` ← `ZZ` | Selects a zone; `05` is the addressable header |
+| `0x30` ← `EE` | Effect of the selected zone, `10`–`20` |
+| `EE` ← params | Effect parameters: `R G B`, `R G B speed` or `speed` (lower is faster) |
+| `0x33`, `0x35` | LED count per zone (addressable: 80), ARGB color order (`1` = GRB) |
+
 ## Design decisions
 
 - The firmware renders the text, so the daemon only sends two 65-byte reports per sensor every 2 s: ~0 % CPU, 4.6 MB RSS with CPU/NVMe sensors.
 - GPU temperature through NVML instead of spawning `nvidia-smi` every 2 s; NVML adds ~22 MB of private memory, so it is loaded only when a GPU sensor is configured.
 - The config is applied as Armoury Crate does on Apply (full sequence), because the firmware ignores partial updates.
 - User service: starts at login and runs without root thanks to the `uaccess` udev rule.
+- Lighting uses the controller's own effects, set once per change instead of animated in software: the controller stores every change in flash.
 - Fan curves run in software every 2 s, so any sensor (GPU included) can drive them. The BIOS curve in the Super I/O is left untouched and comes back whenever the daemon stops. `pwm` files are writable through a udev rule and the `strix-lcd` group instead of a root service.
 - C++26 modules, static classes with `static inline` state, types in `include/`.
 - Desktop app: React in a system WebKitGTK webview, not Electron or Qt WebEngine. The native side stays in C++ and reuses the backend's config validation; JS calls C++ through webview bindings, so there is no HTTP server or open port. ~360 MB PSS while open, nothing when closed.

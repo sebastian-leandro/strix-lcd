@@ -24,6 +24,7 @@ module;
 export module StrixLcd.Config;
 
 import StrixLcd.Consts.Cooling;
+import StrixLcd.Consts.Lighting;
 import StrixLcd.Consts.Protocol;
 
 export namespace StrixLcd {
@@ -147,6 +148,7 @@ export namespace StrixLcd {
       Require(HasUniqueChannels(config.cooling), "cooling channels must be unique");
       Require(std::ranges::all_of(config.cooling, [](const SFanChannel& fan) { return IsCurve(fan.curve); }), "curves need 2 to 8 points with rising temperatures from 0 to 110 and speeds from 0 to 100");
       Require(std::ranges::all_of(config.cooling, IsSafePump), "pump curves must stay at or above 50");
+      Require(!config.lighting || (IsColor(config.lighting->color) && config.lighting->speed >= 0 && config.lighting->speed <= Consts::Lighting::MAX_SPEED), "lighting needs a #rrggbb color and a speed from 0 to 100");
     }
 
     private: static bool HasUniqueChannels (const std::vector<SFanChannel>& cooling) {

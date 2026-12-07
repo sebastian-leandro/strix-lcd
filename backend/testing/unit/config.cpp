@@ -72,6 +72,21 @@ TEST(Config, EmptyObjectUsesDefaults) {
   ASSERT_EQ(config.sensors.size(), 1U);
   EXPECT_EQ(config.sensors[0].source, ESource::Cpu);
   EXPECT_TRUE(config.cooling.empty());
+  EXPECT_FALSE(config.lighting.has_value());
+}
+
+TEST(Config, ParsesLighting) {
+  const auto config = Config::Parse(R"({ "lighting": { "effect": "breathing", "color": "#e50007", "speed": 80 } })");
+  ASSERT_TRUE(config.lighting.has_value());
+  EXPECT_EQ(config.lighting->effect, StrixLcd::EEffect::Breathing);
+  EXPECT_EQ(config.lighting->color, "#e50007");
+  EXPECT_EQ(config.lighting->speed, 80);
+  EXPECT_EQ(Config::Parse(R"({ "lighting": {} })").lighting->effect, StrixLcd::EEffect::Static);
+}
+
+TEST(Config, RejectsInvalidLighting) {
+  EXPECT_THROW(Config::Parse(R"({ "lighting": { "color": "red" } })"), std::invalid_argument);
+  EXPECT_THROW(Config::Parse(R"({ "lighting": { "speed": 101 } })"), std::invalid_argument);
 }
 
 TEST(Config, ParsesCooling) {

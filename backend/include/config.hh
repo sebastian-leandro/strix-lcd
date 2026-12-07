@@ -1,12 +1,14 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
 namespace StrixLcd {
   enum class EMode   : uint8_t { Monitor, Clock, Animation };
   enum class ESource : uint8_t { Cpu, Gpu, Nvme };
+  enum class EEffect : uint8_t { Off, Static, Breathing, Strobe, Spectrum, Random, Wave, Spring, Stack, Cram, Scan, Neon, Water, Rainbow };
 
   struct SStyle {
     std::string titleColor = "#ffffff";
@@ -33,6 +35,14 @@ namespace StrixLcd {
     std::vector<SCurvePoint> curve = { { 30, 50 }, { 80, 100 } };
   };
 
+  struct SLighting {
+    EEffect effect = EEffect::Static;
+    std::string color = "#ff0000";
+    int speed = 50;
+
+    bool operator== (const SLighting&) const = default;
+  };
+
   struct SConfig {
     EMode mode = EMode::Monitor;
     int clockFace = 0;
@@ -42,5 +52,6 @@ namespace StrixLcd {
     std::vector<SSensorSlot> sensors = { SSensorSlot {} };
     SStyle style {};
     std::vector<SFanChannel> cooling {};
+    std::optional<SLighting> lighting {};
   };
 }

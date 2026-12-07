@@ -2,7 +2,6 @@ module;
 
 #include <algorithm>
 #include <array>
-#include <charconv>
 #include <cstddef>
 #include <cstdint>
 #include <ctime>
@@ -16,6 +15,7 @@ module;
 export module StrixLcd.Utils.Packets;
 
 import StrixLcd.Consts.Protocol;
+import StrixLcd.Utils.Color;
 
 export namespace StrixLcd::Utils {
   class Packets {
@@ -126,10 +126,7 @@ export namespace StrixLcd::Utils {
     }
 
     private: static void WriteColor (Hardware::TReport& report, size_t offset, std::string_view hex) {
-      for (size_t channel = 0; channel < 3; ++channel) {
-        const char* digits = hex.data() + 1 + channel * 2;
-        std::from_chars(digits, digits + 2, report[offset + channel], 16);
-      }
+      std::ranges::copy(Color::Parse(hex), report.begin() + static_cast<std::ptrdiff_t>(offset));
     }
 
     private: static uint8_t DecimalAsHex (int value) {
