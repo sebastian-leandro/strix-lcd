@@ -21,6 +21,10 @@ cleanup() {
   for pid in ${PIDS[@]+"${PIDS[@]}"}; do
     kill "$pid" 2>/dev/null || true
   done
+  wait 2>/dev/null || true
+  if ! $APP_ONLY; then
+    "$ROOT/backend/build/dev/strix-lcd-daemon" --release || true
+  fi
 }
 trap cleanup EXIT
 

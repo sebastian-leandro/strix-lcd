@@ -1,13 +1,14 @@
 # strix-lcd
 
-Linux support for the LCD of the **ASUS ROG Strix LC III LCD** AIO cooler (USB `0b05:1b4f`). Shows CPU, GPU and NVMe temperatures on the pump screen without Armoury Crate or a Windows VM.
+Linux support for the LCD of the **ASUS ROG Strix LC III LCD** AIO cooler (USB `0b05:1b4f`). Shows CPU, GPU and NVMe temperatures on the pump screen and runs fan and pump curves, without Armoury Crate or a Windows VM.
 
-> Status: early. A background daemon drives the cooler; a desktop app edits its JSON config and controls the service.
+> Status: early. A background daemon drives the cooler and the fans; a desktop app edits its JSON config and controls the service.
 
 ## Requirements
 
 - Linux with `hidraw`
 - Sensors: AMD CPU (`k10temp`), NVMe (`nvme`), NVIDIA GPU through NVML (`libnvidia-ml.so.1`, shipped with the driver, loaded only when a GPU sensor is configured)
+- Fan curves: a Nuvoton `nct67xx` Super I/O (`nct6775` driver)
 - CMake ≥ 3.28, Ninja, Clang with C++26 modules support (tested: Clang 23, CMake 4.5)
 - nlohmann_json ≥ 3.11 (downloaded at configure time when not installed)
 - GoogleTest, only for tests (`-DSTRIX_BUILD_TESTS=OFF` skips them)
@@ -21,6 +22,8 @@ cmake --preset release -DCMAKE_INSTALL_PREFIX="$HOME/.local"
 cmake --build --preset release
 cmake --install build/release
 
+sudo cp sysusers/strix-lcd.conf /etc/sysusers.d/ && sudo systemd-sysusers
+sudo usermod -aG strix-lcd "$USER"
 sudo cp udev/70-strix-lcd.rules /etc/udev/rules.d/
 sudo udevadm control --reload && sudo udevadm trigger
 
@@ -36,7 +39,7 @@ cmake --build --preset release
 cmake --install build/release
 ```
 
-- The udev rule gives the logged-in user access to the cooler (`uaccess`), so the daemon runs without root.
+- The udev rule gives the logged-in user access to the cooler (`uaccess`) and lets the `strix-lcd` group set fan speeds, so the daemon runs without root. Log out and back in after joining the group.
 - Logs: `journalctl --user -u strix-lcd -f`
 
 ## Desktop app
@@ -72,9 +75,31 @@ cmake --install build/release
 | `clockFace` | `0`–`3` (clock mode) | `0` |
 | `brightness` | `0`–`100` | `30` |
 | `rotation` | `0`, `90`, `180`, `270` | `0` |
+| `cooling` | Fan curves, see below | `[]`: the BIOS keeps control |
 
 - Missing file: defaults. Invalid file at startup: the daemon logs the error and exits. Invalid file while running: the previous config stays and a warning is logged.
 - An unreadable sensor shows `--`.
+
+### Fan curves
+
+```json
+"cooling": [
+  { "channel": 2, "label": "Pump", "pump": true, "source": "cpu", "curve": [[40, 60], [70, 100]] },
+  { "channel": 1, "label": "Radiator", "source": "cpu", "curve": [[40, 30], [60, 55], [80, 100]] }
+]
+```
+
+| Key | Values | Default |
+|---|---|---|
+| `channel` | Super I/O `pwm` channel, `1`–`7`, unique. Match it to a header by its RPM in `/sys/class/hwmon/hwmon*/fan<channel>_input` | `1` |
+| `label` | Display name | `Fan` |
+| `pump` | `true` keeps every point at 50 % or more | `false` |
+| `source` | `cpu`, `gpu`, `nvme` | `cpu` |
+| `curve` | 2–8 `[°C, %]` points with rising temperatures; linear between points, flat outside | `[[30, 50], [80, 100]]` |
+
+- Speed rises at once and falls 3 % per update (2 s), so short CPU spikes do not pulse the fans.
+- An unreadable sensor runs its channels at 100 %.
+- A channel removed from `cooling`, and every channel when the daemon stops or crashes (`ExecStopPost=strix-lcd-daemon --release`), goes back to the mode and speed the BIOS set.
 
 ## Development
 
@@ -95,14 +120,17 @@ Stop the service before `scripts/dev.sh`: both would write to the cooler.
 | `backend/src/config.cppm` | Loads and validates the config file, reloads it when it changes |
 | `backend/src/core/daemon.cppm` | Loop: applies the config on start, reconnect or change; sends the sensors every 2 s |
 | `backend/src/core/sensors.cppm` | Reads the temperature of a configured `source` |
+| `backend/src/core/cooling.cppm` | Applies the fan curves every update; returns channels to the BIOS |
 | `backend/src/hardware/cooler.cppm` | Finds the cooler's `hidraw` node and sends report sequences |
-| `backend/src/hardware/hwmon.cppm` | Finds and reads `hwmon` sensors (`k10temp`, `nvme`) |
+| `backend/src/hardware/hwmon.cppm` | Finds `hwmon` chips and reads their temperatures (`k10temp`, `nvme`) |
+| `backend/src/hardware/fans.cppm` | Reads RPM and sets `pwm` speeds; saves the BIOS mode in `$XDG_RUNTIME_DIR/strix-lcd/fans.json` to restore it |
 | `backend/src/hardware/nvidia.cppm` | Reads the GPU temperature through NVML, loaded with `dlopen` |
 | `backend/src/utils/packets.cppm` | Builds HID reports (pure) |
+| `backend/src/utils/curve.cppm` | Curve interpolation and speed ramp (pure) |
 | `backend/src/consts/` | Protocol constants and display settings |
 | `backend/include/` | Types, JSON mapping (`schemas/`) and logger, mirroring `src/` |
 | `backend/testing/unit/` | GoogleTest. Reports are checked byte for byte against Armoury Crate captures. Hardware tests read the real sensors and cooler and skip what is absent |
-| `backend/systemd/`, `backend/udev/` | User service unit and device access rule |
+| `backend/systemd/`, `backend/udev/`, `backend/sysusers/` | User service unit, device access rule and the `strix-lcd` group |
 | `app/src/main.cpp` | App entry point |
 | `app/src/ui/window.cppm` | webview window; loads the client and dispatches JS calls to C++ |
 | `app/src/core/bridge.cppm` | Functions exposed to JS: config, sensors, service |
@@ -138,6 +166,7 @@ HID interface 1, report ID `0xEC`, 64-byte reports. Reverse-engineered from Armo
 - GPU temperature through NVML instead of spawning `nvidia-smi` every 2 s; NVML adds ~22 MB of private memory, so it is loaded only when a GPU sensor is configured.
 - The config is applied as Armoury Crate does on Apply (full sequence), because the firmware ignores partial updates.
 - User service: starts at login and runs without root thanks to the `uaccess` udev rule.
+- Fan curves run in software every 2 s, so any sensor (GPU included) can drive them. The BIOS curve in the Super I/O is left untouched and comes back whenever the daemon stops. `pwm` files are writable through a udev rule and the `strix-lcd` group instead of a root service.
 - C++26 modules, static classes with `static inline` state, types in `include/`.
 - Desktop app: React in a system WebKitGTK webview, not Electron or Qt WebEngine. The native side stays in C++ and reuses the backend's config validation; JS calls C++ through webview bindings, so there is no HTTP server or open port. ~360 MB PSS while open, nothing when closed.
 - The client builds into a single HTML file embedded in the binary with `#embed`: one executable, no asset paths to install.

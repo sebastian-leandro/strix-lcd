@@ -8,10 +8,12 @@ module;
 #include <fstream>
 #include <iterator>
 #include <optional>
+#include <set>
 #include <stdexcept>
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <vector>
 
 #include <nlohmann/json.hpp>
 
@@ -21,6 +23,7 @@ module;
 
 export module StrixLcd.Config;
 
+import StrixLcd.Consts.Cooling;
 import StrixLcd.Consts.Protocol;
 
 export namespace StrixLcd {
@@ -140,6 +143,28 @@ export namespace StrixLcd {
       Require(std::ranges::all_of(config.sensors, [](const SSensorSlot& sensor) { return sensor.label.size() <= Consts::Protocol::SENSOR_NAME_SIZE; }), "sensor labels must be at most 18 bytes");
       Require(IsColor(config.style.titleColor) && IsColor(config.style.valueColor), "colors must be #rrggbb");
       Require(IsFont(config.style.titleFont) && IsFont(config.style.valueFont), "fonts must be 0 or 1");
+      Require(std::ranges::all_of(config.cooling, [](const SFanChannel& fan) { return fan.channel >= 1 && fan.channel <= Consts::Cooling::MAX_CHANNELS; }), "cooling channels must be between 1 and 7");
+      Require(HasUniqueChannels(config.cooling), "cooling channels must be unique");
+      Require(std::ranges::all_of(config.cooling, [](const SFanChannel& fan) { return IsCurve(fan.curve); }), "curves need 2 to 8 points with rising temperatures from 0 to 110 and speeds from 0 to 100");
+      Require(std::ranges::all_of(config.cooling, IsSafePump), "pump curves must stay at or above 50");
+    }
+
+    private: static bool HasUniqueChannels (const std::vector<SFanChannel>& cooling) {
+      std::set<int> channels;
+      return std::ranges::all_of(cooling, [&](const SFanChannel& fan) { return channels.insert(fan.channel).second; });
+    }
+
+    private: static bool IsCurve (const std::vector<SCurvePoint>& curve) {
+      if (curve.size() < Consts::Cooling::MIN_CURVE_POINTS || curve.size() > Consts::Cooling::MAX_CURVE_POINTS) return false;
+
+      const bool inRange = std::ranges::all_of(curve, [](const SCurvePoint& point) {
+        return point.celsius >= 0 && point.celsius <= Consts::Cooling::MAX_CELSIUS && point.percent >= 0 && point.percent <= Consts::Cooling::MAX_PERCENT;
+      });
+      return inRange && std::ranges::adjacent_find(curve, [](const SCurvePoint& low, const SCurvePoint& high) { return high.celsius <= low.celsius; }) == curve.end();
+    }
+
+    private: static bool IsSafePump (const SFanChannel& fan) {
+      return !fan.pump || std::ranges::all_of(fan.curve, [](const SCurvePoint& point) { return point.percent >= Consts::Cooling::PUMP_MIN_PERCENT; });
     }
 
     private: static bool IsColor (std::string_view color) {

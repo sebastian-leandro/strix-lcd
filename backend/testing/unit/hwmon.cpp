@@ -41,6 +41,13 @@ TEST_F(FakeHwmon, FindsDriverAmongOtherSensors) {
   EXPECT_DOUBLE_EQ(Hwmon::ReadCelsius(Hwmon::Find("nvme", root)), 35.9);
 }
 
+TEST_F(FakeHwmon, FindsChipByDriverPrefix) {
+  Add("hwmon0", "amdgpu", "45000");
+  Add("hwmon1", "nct6798", "37000");
+  EXPECT_EQ(Hwmon::FindChip("nct67", root), root / "hwmon1");
+  EXPECT_THROW(Hwmon::FindChip("it87", root), std::runtime_error);
+}
+
 TEST_F(FakeHwmon, MissingDriverFailsFast) {
   Add("hwmon0", "nvme", "35900");
   EXPECT_THROW(Hwmon::Find("k10temp", root), std::runtime_error);

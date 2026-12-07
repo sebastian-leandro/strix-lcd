@@ -1,8 +1,9 @@
 [Unit]
-Description=CPU temperature on the ASUS ROG Strix LC III LCD
+Description=Screen and fan control for the ASUS ROG Strix LC III LCD
 
 [Service]
 ExecStart=@CMAKE_INSTALL_FULL_BINDIR@/strix-lcd-daemon
+ExecStopPost=@CMAKE_INSTALL_FULL_BINDIR@/strix-lcd-daemon --release
 Restart=on-failure
 RestartSec=5
 

@@ -17,6 +17,7 @@ export module StrixLcd.Core.Daemon;
 
 import StrixLcd.Config;
 import StrixLcd.Consts.Display;
+import StrixLcd.Core.Cooling;
 import StrixLcd.Core.Sensors;
 import StrixLcd.Hardware.Cooler;
 
@@ -35,6 +36,7 @@ export namespace StrixLcd::Core {
 
     private: static void Tick () {
       if (Config::Refresh()) applied = false;
+      Cooling::Update(Config::Current);
 
       try {
         if (!applied) Hardware::Cooler::Apply(Config::Current);

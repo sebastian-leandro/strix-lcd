@@ -71,6 +71,34 @@ TEST(Config, EmptyObjectUsesDefaults) {
   EXPECT_EQ(config.background, 2);
   ASSERT_EQ(config.sensors.size(), 1U);
   EXPECT_EQ(config.sensors[0].source, ESource::Cpu);
+  EXPECT_TRUE(config.cooling.empty());
+}
+
+TEST(Config, ParsesCooling) {
+  const auto config = Config::Parse(R"({ "cooling": [
+    { "channel": 2, "label": "Pump", "pump": true, "source": "cpu", "curve": [[40, 60], [70, 100]] },
+    { "channel": 1, "source": "gpu" }
+  ] })");
+
+  ASSERT_EQ(config.cooling.size(), 2U);
+  EXPECT_EQ(config.cooling[0].channel, 2);
+  EXPECT_TRUE(config.cooling[0].pump);
+  ASSERT_EQ(config.cooling[0].curve.size(), 2U);
+  EXPECT_EQ(config.cooling[0].curve[1].celsius, 70);
+  EXPECT_EQ(config.cooling[0].curve[1].percent, 100);
+  EXPECT_EQ(config.cooling[1].source, ESource::Gpu);
+  EXPECT_EQ(config.cooling[1].curve.size(), 2U);
+}
+
+TEST(Config, RejectsUnsafeCooling) {
+  EXPECT_THROW(Config::Parse(R"({ "cooling": [{ "channel": 0 }] })"), std::invalid_argument);
+  EXPECT_THROW(Config::Parse(R"({ "cooling": [{ "channel": 8 }] })"), std::invalid_argument);
+  EXPECT_THROW(Config::Parse(R"({ "cooling": [{ "channel": 1 }, { "channel": 1 }] })"), std::invalid_argument);
+  EXPECT_THROW(Config::Parse(R"({ "cooling": [{ "curve": [[40, 50]] }] })"), std::invalid_argument);
+  EXPECT_THROW(Config::Parse(R"({ "cooling": [{ "curve": [[60, 50], [40, 80]] }] })"), std::invalid_argument);
+  EXPECT_THROW(Config::Parse(R"({ "cooling": [{ "curve": [[40, 50], [60, 120]] }] })"), std::invalid_argument);
+  EXPECT_THROW(Config::Parse(R"({ "cooling": [{ "curve": [[40, 50, 1], [60, 80]] }] })"), std::invalid_argument);
+  EXPECT_THROW(Config::Parse(R"({ "cooling": [{ "pump": true, "curve": [[40, 30], [60, 80]] }] })"), std::invalid_argument);
 }
 
 TEST(Config, RejectsMalformedJson) {

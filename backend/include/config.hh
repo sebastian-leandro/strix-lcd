@@ -20,6 +20,19 @@ namespace StrixLcd {
     ESource source = ESource::Cpu;
   };
 
+  struct SCurvePoint {
+    int celsius = 0;
+    int percent = 0;
+  };
+
+  struct SFanChannel {
+    int channel = 1;
+    std::string label = "Fan";
+    bool pump = false;
+    ESource source = ESource::Cpu;
+    std::vector<SCurvePoint> curve = { { 30, 50 }, { 80, 100 } };
+  };
+
   struct SConfig {
     EMode mode = EMode::Monitor;
     int clockFace = 0;
@@ -28,5 +41,6 @@ namespace StrixLcd {
     int rotation = 0;
     std::vector<SSensorSlot> sensors = { SSensorSlot {} };
     SStyle style {};
+    std::vector<SFanChannel> cooling {};
   };
 }
