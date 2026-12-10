@@ -4,7 +4,6 @@ module;
 #include <cctype>
 #include <cstdlib>
 #include <filesystem>
-#include <format>
 #include <fstream>
 #include <iterator>
 #include <optional>
@@ -26,6 +25,7 @@ export module StrixLcd.Config;
 import StrixLcd.Consts.Cooling;
 import StrixLcd.Consts.Lighting;
 import StrixLcd.Consts.Protocol;
+import StrixLcd.Utils.Files;
 
 export namespace StrixLcd {
   class Config {
@@ -66,15 +66,7 @@ export namespace StrixLcd {
 
     public: static void Save (const SConfig& config) {
       Validate(config);
-      const std::filesystem::path temporary = std::filesystem::path(file).concat(".tmp");
-      std::filesystem::create_directories(file.parent_path());
-
-      std::ofstream stream(temporary);
-      stream << nlohmann::json(config).dump(Json_Indent) << '\n';
-      stream.close();
-      if (!stream) throw std::runtime_error(std::format("cannot write {}", temporary.string()));
-
-      std::filesystem::rename(temporary, file);
+      Utils::Files::WriteAtomic(file, nlohmann::json(config).dump(Json_Indent) + '\n');
       loadedAt = std::filesystem::last_write_time(file);
       Current = config;
       Logger::Info(ELogDomain::Config, "saved {}", file.string());
@@ -108,11 +100,7 @@ export namespace StrixLcd {
     }
 
     private: static std::filesystem::path DefaultPath () {
-      if (const char* xdg = std::getenv("XDG_CONFIG_HOME"); xdg && *xdg) return std::filesystem::path(xdg) / Relative_Path;
-
-      const char* home = std::getenv("HOME");
-      if (!home) throw std::runtime_error("HOME is not set");
-      return std::filesystem::path(home) / ".config" / Relative_Path;
+      return Utils::Files::ConfigPath(Relative_Path);
     }
 
     private: static void Load () {
