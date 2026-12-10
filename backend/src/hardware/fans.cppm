@@ -9,6 +9,7 @@ module;
 #include <stdexcept>
 #include <string_view>
 #include <system_error>
+#include <vector>
 
 #include <nlohmann/json.hpp>
 
@@ -21,6 +22,15 @@ export namespace StrixLcd::Hardware {
     private: static constexpr std::string_view State_File = "strix-lcd/fans.json";
 
     private: static inline std::set<std::filesystem::path> owned;
+
+    public: static std::vector<int> Channels (const std::filesystem::path& chip) {
+      std::vector<int> channels;
+      for (int channel = 1; channel <= Consts::Cooling::MAX_CHANNELS; ++channel) {
+        if (std::filesystem::exists(Duty(chip, channel))) channels.push_back(channel);
+      }
+
+      return channels;
+    }
 
     public: static int ReadRpm (const std::filesystem::path& chip, int channel) {
       return Read(chip / std::format("fan{}_input", channel));

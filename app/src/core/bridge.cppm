@@ -1,8 +1,10 @@
 module;
 
+#include <filesystem>
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <system_error>
 #include <vector>
 
 #include <nlohmann/json.hpp>
@@ -13,7 +15,11 @@ module;
 export module StrixLcd.App.Core.Bridge;
 
 import StrixLcd.Config;
+import StrixLcd.Consts.Cooling;
 import StrixLcd.Core.Sensors;
+import StrixLcd.Hardware.Fans;
+import StrixLcd.Hardware.Hwmon;
+import StrixLcd.Hardware.Polychrome;
 import StrixLcd.App.System.Service;
 import StrixLcd.App.Ui.Window;
 
@@ -23,6 +29,8 @@ export namespace StrixLcd::App::Core {
       Ui::Window::Bind("loadConfig", LoadConfig);
       Ui::Window::Bind("saveConfig", SaveConfig);
       Ui::Window::Bind("readSensors", ReadSensors);
+      Ui::Window::Bind("readFans", ReadFans);
+      Ui::Window::Bind("lightingController", LightingController);
       Ui::Window::Bind("serviceStatus", ServiceStatus);
       Ui::Window::Bind("setServiceRunning", SetServiceRunning);
       Ui::Window::Bind("setServiceEnabled", SetServiceEnabled);
@@ -48,6 +56,27 @@ export namespace StrixLcd::App::Core {
       return values;
     }
 
+    public: static nlohmann::json ReadFans (const nlohmann::json&) {
+      nlohmann::json fans = nlohmann::json::array();
+      std::filesystem::path chip;
+      try {
+        chip = Hardware::Hwmon::FindChip(Consts::Cooling::DRIVER_PREFIX);
+      } catch (const std::runtime_error&) {
+        return fans;
+      }
+
+      for (const int channel : Hardware::Fans::Channels(chip)) fans.push_back({ { "channel", channel }, { "rpm", Rpm(chip, channel) } });
+      return fans;
+    }
+
+    public: static nlohmann::json LightingController (const nlohmann::json&) {
+      try {
+        return Hardware::Polychrome::Firmware();
+      } catch (const std::system_error&) {
+        return nullptr;
+      }
+    }
+
     public: static nlohmann::json ServiceStatus (const nlohmann::json&) {
       return { { "active", System::Service::IsActive() }, { "enabled", System::Service::IsEnabled() } };
     }
@@ -60,6 +89,14 @@ export namespace StrixLcd::App::Core {
     public: static nlohmann::json SetServiceEnabled (const nlohmann::json& args) {
       System::Service::SetEnabled(args.at(0).get<bool>());
       return nullptr;
+    }
+
+    private: static nlohmann::json Rpm (const std::filesystem::path& chip, int channel) {
+      try {
+        return Hardware::Fans::ReadRpm(chip, channel);
+      } catch (const std::runtime_error&) {
+        return nullptr;
+      }
     }
 
     private: static nlohmann::json Celsius (ESource source) {

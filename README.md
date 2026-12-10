@@ -46,11 +46,17 @@ cmake --install build/release
 
 ## Desktop app
 
-`strix-lcd` (menu entry "Strix LCD") edits every config key with a live preview of the screen and starts, stops or enables the service at login.
+`strix-lcd` (menu entry "Strix LCD") edits every config key and starts, stops or enables the service at login.
+
+| Tab | Edits | Side panel |
+|---|---|---|
+| Display | Mode, sensors, style, brightness, rotation | Live preview of the screen |
+| Lighting | `lighting`: effect, color, speed | Animated preview of the effect |
+| Cooling | `cooling`: one curve per channel, dragged on a chart that marks the current temperature | Live RPM and target speed per channel |
 
 - Changes are written only on **Apply**; the daemon picks them up within 2 s.
 - An invalid config file opens with defaults and shows the error; Apply overwrites it.
-- The preview approximates the firmware's rendering and shows live sensor values.
+- The previews approximate what the firmware and the RGB controller draw.
 
 ## Configuration
 
@@ -154,7 +160,7 @@ Stop the service before `scripts/dev.sh`: both would write to the cooler.
 | `backend/systemd/`, `backend/udev/`, `backend/sysusers/`, `backend/modules-load/` | User service unit, device access rule, the `strix-lcd` group and `i2c-dev` loading |
 | `app/src/main.cpp` | App entry point |
 | `app/src/ui/window.cppm` | webview window; loads the client and dispatches JS calls to C++ |
-| `app/src/core/bridge.cppm` | Functions exposed to JS: config, sensors, service |
+| `app/src/core/bridge.cppm` | Functions exposed to JS: config, sensors, fan RPM, RGB controller, service |
 | `app/src/system/service.cppm` | `systemctl --user` for the daemon unit |
 | `app/testing/unit/` | GoogleTest for the bridge and service control |
 | `client/src/` | React UI: `api/` (bridge calls), `hooks/`, `components/`, `types/`, `constants/`, `utils/` |

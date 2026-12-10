@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import type { CurvePoint } from "../config.ts";
 import type { Option } from "../ui.ts";
 
 export type ButtonVariant = "primary" | "ghost";
@@ -48,4 +49,11 @@ export interface TextProps {
   value: string;
   maxBytes: number;
   onChange: (value: string) => void;
+}
+
+export interface CurveProps {
+  curve: CurvePoint[];
+  floor: number;
+  celsius: number | null;
+  onChange: (curve: CurvePoint[]) => void;
 }

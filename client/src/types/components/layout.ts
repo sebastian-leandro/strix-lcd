@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 
-import type { Reading, ServiceStatus } from "../bridge.ts";
-import type { Config } from "../config.ts";
-import type { Notice } from "../ui.ts";
+import type { FanReading, Reading, ServiceStatus } from "../bridge.ts";
+import type { Config, Lighting } from "../config.ts";
+import type { Notice, Tab } from "../ui.ts";
 
 export interface CardProps {
   title: string;
@@ -12,6 +12,8 @@ export interface CardProps {
 }
 
 export interface HeaderProps {
+  tab: Tab;
+  onTab: (tab: Tab) => void;
   status: ServiceStatus | null;
   busy: boolean;
   error: string | null;
@@ -32,4 +34,14 @@ export interface FooterProps {
 export interface PreviewProps {
   config: Config;
   readings: Reading[];
+}
+
+export interface RingProps {
+  lighting: Lighting | null;
+}
+
+export interface GaugesProps {
+  config: Config;
+  fans: FanReading[] | null;
+  temperatures: Reading[];
 }

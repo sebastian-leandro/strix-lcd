@@ -10,7 +10,7 @@ export function useSensors (sources: Source[], enabled: boolean): Reading[] {
   const key = sources.join(",");
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || key === "") return;
     const list = key.split(",") as Source[];
     const refresh = () => readSensors(list).then(setReadings).catch(() => setReadings(list.map(() => null)));
     refresh();

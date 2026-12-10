@@ -6,6 +6,7 @@
 #include <stdexcept>
 #include <string>
 #include <system_error>
+#include <vector>
 
 import StrixLcd.Consts.Cooling;
 import StrixLcd.Hardware.Fans;
@@ -47,6 +48,10 @@ namespace {
       return value;
     }
   };
+}
+
+TEST_F(FakeChip, ListsChannelsWithSpeedControl) {
+  EXPECT_EQ(Fans::Channels(chip), (std::vector<int> { 1, 2 }));
 }
 
 TEST_F(FakeChip, ReadsRpm) {

@@ -64,3 +64,17 @@ TEST(Bridge, ReadsOneValuePerSource) {
   ASSERT_EQ(values.size(), 3U);
   for (const nlohmann::json& value : values) EXPECT_TRUE(value.is_number() || value.is_null());
 }
+
+TEST(Bridge, ReadsEveryFanChannel) {
+  const nlohmann::json fans = Bridge::ReadFans({});
+  ASSERT_TRUE(fans.is_array());
+  for (const nlohmann::json& fan : fans) {
+    EXPECT_GE(fan.at("channel").get<int>(), 1);
+    EXPECT_TRUE(fan.at("rpm").is_number() || fan.at("rpm").is_null());
+  }
+}
+
+TEST(Bridge, ReportsTheLightingController) {
+  const nlohmann::json firmware = Bridge::LightingController({});
+  EXPECT_TRUE(firmware.is_string() || firmware.is_null());
+}

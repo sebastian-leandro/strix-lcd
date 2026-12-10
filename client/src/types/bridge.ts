@@ -2,6 +2,11 @@ import type { Config, Source } from "./config.ts";
 
 export type Reading = number | null;
 
+export interface FanReading {
+  channel: number;
+  rpm: number | null;
+}
+
 export interface LoadedConfig {
   config: Config;
   defaults: Config;
@@ -18,6 +23,8 @@ declare global {
     loadConfig: () => Promise<LoadedConfig>;
     saveConfig: (config: Config) => Promise<null>;
     readSensors: (sources: Source[]) => Promise<Reading[]>;
+    readFans: () => Promise<FanReading[]>;
+    lightingController: () => Promise<string | null>;
     serviceStatus: () => Promise<ServiceStatus>;
     setServiceRunning: (running: boolean) => Promise<null>;
     setServiceEnabled: (enabled: boolean) => Promise<null>;
