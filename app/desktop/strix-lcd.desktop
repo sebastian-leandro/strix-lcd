@@ -3,6 +3,6 @@ Type=Application
 Name=Strix LCD
 Comment=Configure the LCD of the ROG Strix LC III cooler
 Exec=strix-lcd
-Icon=video-display
+Icon=strix-lcd
 Categories=Settings;HardwareSettings;
 Terminal=false

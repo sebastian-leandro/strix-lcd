@@ -89,3 +89,4 @@ endif()
 # ==========================================================
 install(TARGETS strix-lcd RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES desktop/strix-lcd.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+install(FILES ${STRIX_CLIENT_DIR}/src/assets/icon.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps RENAME strix-lcd.svg)

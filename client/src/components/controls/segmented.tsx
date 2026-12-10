@@ -1,14 +1,15 @@
 import type { SegmentedProps } from "../../types/components/controls.ts";
 
-export function Segmented<T extends string | number> ({ options, value, onChange }: SegmentedProps<T>) {
+export function Segmented<T extends string | number> ({ label, options, value, onChange }: SegmentedProps<T>) {
   return (
-    <div className="inline-flex w-fit flex-wrap gap-1 rounded-xl bg-black/30 p-1 ring-1 ring-white/10">
+    <div role="group" aria-label={label} className="inline-flex w-fit flex-wrap rounded-lg bg-fill p-0.5">
       {options.map(option => (
         <button
           key={option.value}
           type="button"
+          aria-pressed={option.value === value}
           onClick={() => onChange(option.value)}
-          className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${option.value === value ? "bg-white/10 text-zinc-50 shadow-sm ring-1 ring-accent/60" : "text-zinc-400 hover:text-zinc-100"}`}
+          className={`h-7 rounded-md px-3 text-[13px] font-medium transition ${option.value === value ? "bg-selected text-ink shadow-sm shadow-black/20" : "text-ink hover:bg-ink/5"}`}
         >
           {option.label}
         </button>

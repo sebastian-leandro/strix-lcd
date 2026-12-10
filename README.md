@@ -46,17 +46,21 @@ cmake --install build/release
 
 ## Desktop app
 
-`strix-lcd` (menu entry "Strix LCD") edits every config key and starts, stops or enables the service at login.
+`strix-lcd` (menu entry "Strix LCD") edits every config key and starts, stops or enables the service at login. A 64 px icon rail switches sections; hovering an icon shows its name.
 
-| Tab | Edits | Side panel |
-|---|---|---|
-| Display | Mode, sensors, style, brightness, rotation | Live preview of the screen |
-| Lighting | `lighting`: effect, color, speed | Animated preview of the effect |
-| Cooling | `cooling`: one curve per channel, dragged on a chart that marks the current temperature | Live RPM and target speed per channel |
+| Section | Shows / edits |
+|---|---|
+| Overview (start page) | Tiles with the pump screen, CPU/GPU/NVMe temperatures, lights, fan RPM and the service. A tile opens its section |
+| Display | Mode, sensors, style, brightness, rotation, with a live preview of the screen |
+| Lighting | `lighting`: effect, color, speed, with an animated preview |
+| Cooling | `cooling`: one curve per channel. Profiles (Silent, Balanced, Performance, Full speed), draggable points, arrow keys for 1 °C / 1 % steps, and a sentence that describes the curve |
+| Appearance (rail) | Dark or light theme, accent color, comfortable or compact density |
+| Service (rail) | Start or stop the daemon, start it at login |
 
 - Changes are written only on **Apply**; the daemon picks them up within 2 s.
 - An invalid config file opens with defaults and shows the error; Apply overwrites it.
 - The previews approximate what the firmware and the RGB controller draw.
+- Appearance applies at once and is saved in `strix-lcd/appearance.json`, next to the config. The daemon never reads it.
 
 ## Configuration
 
@@ -154,16 +158,21 @@ Stop the service before `scripts/dev.sh`: both would write to the cooler.
 | `backend/src/utils/packets.cppm` | Builds HID reports (pure) |
 | `backend/src/utils/curve.cppm` | Curve interpolation and speed ramp (pure) |
 | `backend/src/utils/effects.cppm`, `backend/src/utils/color.cppm` | Builds Polychrome writes; parses `#rrggbb` (pure) |
+| `backend/src/utils/files.cppm` | `$XDG_CONFIG_HOME` paths and atomic writes (temporary file + rename), shared with the app |
 | `backend/src/consts/` | Protocol constants and display settings |
 | `backend/include/` | Types, JSON mapping (`schemas/`) and logger, mirroring `src/` |
 | `backend/testing/unit/` | GoogleTest. Reports are checked byte for byte against Armoury Crate captures. Hardware tests read the real sensors and cooler and skip what is absent |
 | `backend/systemd/`, `backend/udev/`, `backend/sysusers/`, `backend/modules-load/` | User service unit, device access rule, the `strix-lcd` group and `i2c-dev` loading |
 | `app/src/main.cpp` | App entry point |
 | `app/src/ui/window.cppm` | webview window; loads the client and dispatches JS calls to C++ |
-| `app/src/core/bridge.cppm` | Functions exposed to JS: config, sensors, fan RPM, RGB controller, service |
+| `app/src/core/bridge.cppm` | Functions exposed to JS: config, appearance, sensors, fan RPM, RGB controller, service |
+| `app/src/core/appearance.cppm` | Loads and saves `appearance.json`; an invalid file falls back to the defaults |
 | `app/src/system/service.cppm` | `systemctl --user` for the daemon unit |
+| `app/desktop/` | Menu entry. The icon is `client/src/assets/icon.svg`, installed as `hicolor/scalable/apps/strix-lcd.svg` |
 | `app/testing/unit/` | GoogleTest for the bridge and service control |
 | `client/src/` | React UI: `api/` (bridge calls), `hooks/`, `components/`, `types/`, `constants/`, `utils/` |
+| `client/src/components/` | `rail.tsx`, `page.tsx`, `group.tsx`/`row.tsx` (grouped settings lists), `pages/`, `tiles/` (Overview), `sections/`, `controls/` |
+| `client/src/index.css` | Color and spacing tokens; `data-theme` and `data-density` on `<html>` switch them |
 | `client/testing/unit/` | Vitest |
 | `scripts/vm.sh`, `scripts/capture.sh` | Windows VM with USB passthrough and `usbmon` capture, to reverse more features |
 

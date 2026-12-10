@@ -1,7 +1,7 @@
-import { Fan, Lightbulb, MonitorSmartphone } from "lucide-react";
+import { CircleGauge, Cpu, Fan, Gpu, HardDrive, LayoutGrid, Lightbulb } from "lucide-react";
 
 import type { CurvePoint, Lighting, Mode, SensorSlot, Source } from "../types/config.ts";
-import type { EffectOption, Option, TabOption } from "../types/ui.ts";
+import type { CurvePreset, EffectOption, Option, SensorTileOption, TabOption } from "../types/ui.ts";
 
 export const MODES: Option<Mode>[] = [
   { value: "monitor", label: "Hardware monitor" },
@@ -47,7 +47,8 @@ export const SENSOR_UNIT = "°C";
 export const SECOND_SENSOR: SensorSlot = { label: "GPU", source: "gpu" };
 
 export const TABS: TabOption[] = [
-  { value: "display", label: "Display", icon: MonitorSmartphone },
+  { value: "overview", label: "Overview", icon: LayoutGrid },
+  { value: "display", label: "Display", icon: CircleGauge },
   { value: "lighting", label: "Lighting", icon: Lightbulb },
   { value: "cooling", label: "Cooling", icon: Fan }
 ];
@@ -79,3 +80,18 @@ export const MAX_CELSIUS = 110;
 export const MIN_CURVE_POINTS = 2;
 export const MAX_CURVE_POINTS = 8;
 export const FAN_LABEL_MAX_BYTES = 24;
+export const AXIS_MIN_CELSIUS = 20;
+export const AXIS_MAX_CELSIUS = 100;
+
+export const CURVE_PRESETS: CurvePreset[] = [
+  { value: "silent", label: "Silent", points: [[40, 25], [60, 35], [75, 60], [90, 100]] },
+  { value: "balanced", label: "Balanced", points: [[35, 30], [55, 45], [70, 70], [85, 100]] },
+  { value: "performance", label: "Performance", points: [[30, 45], [50, 65], [65, 85], [75, 100]] },
+  { value: "full", label: "Full speed", points: [[30, 100], [80, 100]] }
+];
+
+export const SENSOR_TILES: SensorTileOption[] = [
+  { source: "cpu", label: "CPU", detail: "k10temp · Tctl", icon: Cpu },
+  { source: "gpu", label: "GPU", detail: "NVML", icon: Gpu },
+  { source: "nvme", label: "NVMe", detail: "Composite", icon: HardDrive }
+];

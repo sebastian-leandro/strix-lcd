@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 
-import { MODES, SENSOR_UNIT } from "../constants/config.ts";
+import { SENSOR_UNIT } from "../constants/config.ts";
 import { PREVIEW_BACKGROUNDS, PREVIEW_FONTS } from "../constants/styles.ts";
 import { useClock } from "../hooks/clock.ts";
 import { formatReading } from "../utils/format.ts";
@@ -74,14 +74,6 @@ export function Preview({ config, readings }: PreviewProps) {
           />
           <div className="pointer-events-none absolute inset-0 rounded-full bg-gradient-to-br from-white/15 via-transparent to-transparent" />
         </div>
-      </div>
-      <div className="text-center">
-        <p className="text-sm font-medium text-zinc-200">
-          {MODES.find((mode) => mode.value === config.mode)?.label}
-        </p>
-        <p className="text-xs text-zinc-500">
-          Approximate preview{config.mode === "monitor" ? " · live values" : ""}
-        </p>
       </div>
     </div>
   );

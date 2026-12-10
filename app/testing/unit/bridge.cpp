@@ -59,6 +59,25 @@ TEST_F(BridgeConfig, InvalidFileLoadsDefaultsWithError) {
   EXPECT_TRUE(loaded["error"].is_string());
 }
 
+TEST_F(BridgeConfig, MissingAppearanceLoadsDefaults) {
+  EXPECT_EQ(Bridge::LoadAppearance({}), nlohmann::json({ { "theme", "dark" }, { "accent", "blue" }, { "density", "comfortable" } }));
+}
+
+TEST_F(BridgeConfig, SavedAppearanceLoadsBackInItsOwnFile) {
+  const nlohmann::json appearance = { { "theme", "light" }, { "accent", "orange" }, { "density", "compact" } };
+  Bridge::SaveAppearance(nlohmann::json::array({ appearance }));
+
+  EXPECT_EQ(Bridge::LoadAppearance({}), appearance);
+  EXPECT_TRUE(std::filesystem::exists(root / "strix-lcd" / "appearance.json"));
+  EXPECT_FALSE(std::filesystem::exists(file));
+}
+
+TEST_F(BridgeConfig, InvalidAppearanceFileLoadsDefaults) {
+  std::filesystem::create_directories(file.parent_path());
+  std::ofstream(root / "strix-lcd" / "appearance.json") << R"({ "theme": )";
+  EXPECT_EQ(Bridge::LoadAppearance({})["theme"], "dark");
+}
+
 TEST(Bridge, ReadsOneValuePerSource) {
   const nlohmann::json values = Bridge::ReadSensors(nlohmann::json::array({ { "cpu", "nvme", "gpu" } }));
   ASSERT_EQ(values.size(), 3U);

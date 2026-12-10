@@ -1,3 +1,4 @@
+import type { Appearance } from "./appearance.ts";
 import type { Config, Source } from "./config.ts";
 
 export type Reading = number | null;
@@ -28,5 +29,7 @@ declare global {
     serviceStatus: () => Promise<ServiceStatus>;
     setServiceRunning: (running: boolean) => Promise<null>;
     setServiceEnabled: (enabled: boolean) => Promise<null>;
+    loadAppearance: () => Promise<Appearance>;
+    saveAppearance: (appearance: Appearance) => Promise<null>;
   }
 }

@@ -1,82 +1,106 @@
 import { useState } from "react";
 
-import { Footer } from "./components/footer.tsx";
-import { Gauges } from "./components/gauges.tsx";
-import { Header } from "./components/header.tsx";
-import { Preview } from "./components/preview.tsx";
-import { Ring } from "./components/ring.tsx";
-import { CoolingSection } from "./components/sections/cooling.tsx";
-import { DisplaySection } from "./components/sections/display.tsx";
-import { LightingSection } from "./components/sections/lighting.tsx";
-import { ScreenSection } from "./components/sections/screen.tsx";
-import { SensorsSection } from "./components/sections/sensors.tsx";
-import { StyleSection } from "./components/sections/style.tsx";
+import { AppearancePanel } from "./components/appearance.tsx";
+import { Changes } from "./components/changes.tsx";
+import { CoolingPage } from "./components/pages/cooling.tsx";
+import { DisplayPage } from "./components/pages/display.tsx";
+import { LightingPage } from "./components/pages/lighting.tsx";
+import { OverviewPage } from "./components/pages/overview.tsx";
+import { Popover } from "./components/popover.tsx";
+import { Rail } from "./components/rail.tsx";
+import { ServicePanel } from "./components/service.tsx";
+import { SENSOR_TILES } from "./constants/config.ts";
 
+import { useAppearance } from "./hooks/appearance.ts";
 import { useConfig } from "./hooks/config.ts";
 import { useFans } from "./hooks/fans.ts";
 import { useLightingController } from "./hooks/lighting.ts";
 import { useSensors } from "./hooks/sensors.ts";
 import { useService } from "./hooks/service.ts";
 
-import type { Tab } from "./types/ui.ts";
+import type { Panel, Tab } from "./types/ui.ts";
 
 export default function App() {
-  const [tab, setTab] = useState<Tab>("display");
+  const [tab, setTab] = useState<Tab>("overview");
+  const [panel, setPanel] = useState<Panel | null>(null);
   const config = useConfig();
   const service = useService();
+  const appearance = useAppearance();
   const firmware = useLightingController();
   const { draft } = config;
+  const overview = tab === "overview";
   const readings = useSensors(
     draft?.sensors.map((sensor) => sensor.source) ?? [],
-    tab === "display" && draft?.mode === "monitor",
+    (overview || tab === "display") && draft?.mode === "monitor",
   );
-  const fans = useFans(tab === "cooling");
+  const sensors = useSensors(
+    SENSOR_TILES.map((sensor) => sensor.source),
+    overview,
+  );
+  const fans = useFans(overview || tab === "cooling");
   const temperatures = useSensors(
     draft?.cooling.map((fan) => fan.source) ?? [],
-    tab === "cooling",
+    overview || tab === "cooling",
+  );
+
+  const changes = (
+    <Changes
+      notice={config.notice}
+      dirty={config.dirty}
+      applying={config.applying}
+      canRevert={config.canRevert}
+      onDefaults={config.restoreDefaults}
+      onRevert={config.revert}
+      onApply={() => config.apply(service.status?.active ?? false)}
+    />
   );
 
   return (
-    <div className="flex h-full flex-col">
-      <Header
-        tab={tab}
-        onTab={setTab}
-        status={service.status}
-        busy={service.busy}
-        error={service.error}
-        onToggleRunning={service.toggleRunning}
-        onToggleEnabled={service.toggleEnabled}
-      />
-      {draft && (
-        <main className="grid min-h-0 flex-1 grid-cols-[minmax(320px,380px)_1fr] gap-6 px-6 pb-6">
-          <aside className="grid place-items-center overflow-y-auto rounded-3xl bg-white/[0.02] ring-1 ring-white/5">
-            {tab === "display" && <Preview config={draft} readings={readings} />}
-            {tab === "lighting" && <Ring lighting={draft.lighting} />}
-            {tab === "cooling" && <Gauges config={draft} fans={fans} temperatures={temperatures} />}
-          </aside>
-          <div key={tab} className="flex min-h-0 animate-rise flex-col gap-5 overflow-y-auto pr-1">
-            {tab === "display" && (
-              <>
-                <DisplaySection config={draft} onChange={config.update} />
-                <SensorsSection config={draft} onChange={config.update} />
-                <StyleSection config={draft} onChange={config.update} />
-                <ScreenSection config={draft} onChange={config.update} />
-              </>
-            )}
-            {tab === "lighting" && <LightingSection config={draft} onChange={config.update} firmware={firmware} />}
-            {tab === "cooling" && <CoolingSection config={draft} onChange={config.update} fans={fans} temperatures={temperatures} />}
-          </div>
+    <div className="flex h-full">
+      <Rail tab={tab} onTab={setTab} onPanel={setPanel} status={service.status} />
+      {!draft && (
+        <main className="grid flex-1 place-items-center text-sm text-ink-muted">
+          {config.notice?.text ?? "Loading…"}
         </main>
       )}
-      <Footer
-        notice={config.notice}
-        dirty={config.dirty}
-        applying={config.applying}
-        canRevert={config.canRevert}
-        onDefaults={config.restoreDefaults}
-        onRevert={config.revert}
-        onApply={() => config.apply(service.status?.active ?? false)}
-      />
+      {draft && tab === "overview" && (
+        <OverviewPage
+          config={draft}
+          readings={readings}
+          sensors={sensors}
+          fans={fans}
+          temperatures={temperatures}
+          status={service.status}
+          busy={service.busy}
+          onToggleRunning={service.toggleRunning}
+          onOpen={setTab}
+        />
+      )}
+      {draft && tab === "display" && (
+        <DisplayPage config={draft} onChange={config.update} actions={changes} readings={readings} />
+      )}
+      {draft && tab === "lighting" && (
+        <LightingPage config={draft} onChange={config.update} actions={changes} firmware={firmware} />
+      )}
+      {draft && tab === "cooling" && (
+        <CoolingPage config={draft} onChange={config.update} actions={changes} fans={fans} temperatures={temperatures} />
+      )}
+      {panel === "appearance" && (
+        <Popover label="Appearance" onClose={() => setPanel(null)}>
+          <AppearancePanel appearance={appearance.appearance} error={appearance.error} onChange={appearance.change} />
+        </Popover>
+      )}
+      {panel === "service" && (
+        <Popover label="Service" onClose={() => setPanel(null)}>
+          <ServicePanel
+            status={service.status}
+            busy={service.busy}
+            error={service.error}
+            onToggleRunning={service.toggleRunning}
+            onToggleEnabled={service.toggleEnabled}
+          />
+        </Popover>
+      )}
     </div>
   );
 }

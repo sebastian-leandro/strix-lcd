@@ -3,15 +3,19 @@ import type { Effect } from "../types/config.ts";
 import type { RingAnimation, Tone } from "../types/ui.ts";
 
 export const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
-  primary: "bg-accent text-zinc-950 shadow-lg shadow-accent/20 hover:brightness-110",
-  ghost: "text-zinc-300 ring-1 ring-white/10 hover:bg-white/5 hover:text-zinc-100"
+  primary: "bg-accent font-semibold text-white hover:brightness-110",
+  secondary: "bg-fill text-ink hover:bg-ink/15"
 };
 
 export const NOTICE_TONES: Record<Tone, string> = {
-  info: "text-zinc-400",
-  success: "text-emerald-400",
-  error: "text-rose-400"
+  info: "text-ink-muted",
+  success: "text-[#30d158]",
+  error: "text-[#ff453a]"
 };
+
+export const TILE = "flex flex-col rounded-[28px] bg-surface p-(--pad) text-left ring-1 ring-line";
+export const RAIL_ITEM = "group relative grid size-11 place-items-center rounded-xl transition";
+export const RAIL_TIP = "pointer-events-none absolute top-1/2 left-full z-50 ml-3 -translate-x-1 -translate-y-1/2 rounded-lg bg-ink px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap text-canvas opacity-0 transition group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100";
 
 export const PREVIEW_BACKGROUNDS = [
   "bg-[radial-gradient(circle_at_50%_30%,#1e3a5f,#05070d_70%)]",
@@ -21,12 +25,16 @@ export const PREVIEW_BACKGROUNDS = [
 
 export const PREVIEW_FONTS = ["font-sans font-bold tracking-tight", "font-mono font-medium"];
 
-export const CURVE_VIEW = { width: 560, height: 220, left: 34, right: 14, top: 14, bottom: 26 };
-export const CELSIUS_TICKS = [0, 20, 40, 60, 80, 100];
+export const CURVE_VIEW = { width: 760, height: 300, left: 44, right: 16, top: 16, bottom: 34 };
+export const CELSIUS_STEP = 20;
 export const PERCENT_TICKS = [0, 25, 50, 75, 100];
+export const HEAT_STOPS = ["#64d2ff", "#30d158", "#ffd60a", "#ff9f0a", "#ff453a"];
+export const NUDGE_KEYS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
 
+export const RING_SIZE = 288;
 export const RING_LEDS = 24;
-export const RING_RADIUS = 118;
+export const RING_RADIUS_RATIO = 0.41;
+export const RING_LED_RATIO = 0.042;
 export const RING_IDLE_COLOR = "#3f3f46";
 export const RING_SLOWEST_SECONDS = 6;
 export const RING_FASTEST_SECONDS = 0.8;

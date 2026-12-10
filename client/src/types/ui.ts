@@ -1,9 +1,10 @@
 import type { LucideIcon } from "lucide-react";
 
-import type { Effect } from "./config.ts";
+import type { CurvePoint, Effect, Source } from "./config.ts";
 
 export type Tone = "info" | "success" | "error";
-export type Tab = "display" | "lighting" | "cooling";
+export type Tab = "overview" | "display" | "lighting" | "cooling";
+export type Panel = "appearance" | "service";
 
 export interface Option<T> {
   value: T;
@@ -22,6 +23,17 @@ export interface EffectOption extends Option<Effect> {
 
 export interface TabOption extends Option<Tab> {
   icon: LucideIcon;
+}
+
+export interface SensorTileOption {
+  source: Source;
+  label: string;
+  detail: string;
+  icon: LucideIcon;
+}
+
+export interface CurvePreset extends Option<string> {
+  points: CurvePoint[];
 }
 
 export interface RingAnimation {

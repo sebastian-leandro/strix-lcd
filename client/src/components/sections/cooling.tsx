@@ -1,9 +1,11 @@
-import { Plus, Wind } from "lucide-react";
+import { Plus } from "lucide-react";
 
 import { DEFAULT_CURVE } from "../../constants/config.ts";
 import type { CoolingSectionProps } from "../../types/components/sections.ts";
 import type { FanChannel } from "../../types/config.ts";
-import { Card } from "../card.tsx";
+import { Button } from "../controls/button.tsx";
+import { Group } from "../group.tsx";
+import { Row } from "../row.tsx";
 import { FanCard } from "./fan.tsx";
 
 export function CoolingSection ({ config, onChange, fans, temperatures }: CoolingSectionProps) {
@@ -24,21 +26,22 @@ export function CoolingSection ({ config, onChange, fans, temperatures }: Coolin
           onRemove={() => onChange({ cooling: cooling.filter((_, current) => current !== index) })}
         />
       ))}
-      <Card title="Fan channels" icon={<Wind size={16} />} badge={fans === null ? "Looking for the controller" : `${fans.length} found`}>
-        {fans !== null && fans.length === 0 && <p className="text-sm text-zinc-400">No supported fan controller (Nuvoton nct67xx) was found.</p>}
-        {free.length > 0 && (
-          <div className="flex flex-wrap gap-2">
-            {free.map(fan => (
-              <button key={fan.channel} type="button" onClick={() => add(fan.channel)} className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-zinc-400 ring-1 ring-white/10 ring-dashed transition hover:text-zinc-100">
-                <Plus size={15} />
-                Channel {fan.channel}
-                <span className="text-xs text-zinc-500 tabular-nums">{fan.rpm ?? "--"} RPM</span>
-              </button>
-            ))}
-          </div>
-        )}
-        <p className="text-xs text-zinc-500">Channels without a curve stay with the BIOS. Stopping the service hands every channel back to it.</p>
-      </Card>
+      <Group
+        title="Fan channels"
+        accessory={<span className="text-xs text-ink-faint">{fans === null ? "Looking for the controller" : `${fans.length} found`}</span>}
+        note="Channels without a curve stay with the BIOS. Stopping the service hands every channel back to it."
+      >
+        {fans !== null && fans.length === 0 && <Row><p className="text-sm text-ink-muted">No supported fan controller (Nuvoton nct67xx) was found.</p></Row>}
+        {free.map(fan => (
+          <Row key={fan.channel} label={`Channel ${fan.channel}`} hint={`${fan.rpm ?? "--"} RPM · BIOS curve`}>
+            <Button onClick={() => add(fan.channel)}>
+              <Plus size={14} />
+              Add a curve
+            </Button>
+          </Row>
+        ))}
+        {fans !== null && fans.length > 0 && free.length === 0 && <Row><p className="text-sm text-ink-muted">Every channel has a curve.</p></Row>}
+      </Group>
     </>
   );
 }

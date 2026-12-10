@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import type { CurvePoint } from "../config.ts";
 import type { Option } from "../ui.ts";
 
-export type ButtonVariant = "primary" | "ghost";
+export type ButtonVariant = "primary" | "secondary";
 
 export interface ButtonProps {
   variant?: ButtonVariant;
@@ -12,19 +12,15 @@ export interface ButtonProps {
   children: ReactNode;
 }
 
-export interface FieldProps {
-  label: string;
-  hint?: string;
-  children: ReactNode;
-}
-
 export interface SegmentedProps<T> {
+  label: string;
   options: Option<T>[];
-  value: T;
+  value: T | null;
   onChange: (value: T) => void;
 }
 
 export interface SliderProps {
+  label: string;
   min: number;
   max: number;
   value: number;
@@ -33,6 +29,7 @@ export interface SliderProps {
 }
 
 export interface ColorProps {
+  label: string;
   value: string;
   presets: string[];
   onChange: (value: string) => void;
@@ -46,6 +43,7 @@ export interface ToggleProps {
 }
 
 export interface TextProps {
+  label: string;
   value: string;
   maxBytes: number;
   onChange: (value: string) => void;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Config } from "../../src/types/config.ts";
-import { byteLength, errorMessage, formatReading, sameConfig } from "../../src/utils/format.ts";
+import { byteLength, errorMessage, formatDegrees, formatReading, sameConfig } from "../../src/utils/format.ts";
 
 const CONFIG: Config = {
   mode: "monitor",
@@ -26,6 +26,13 @@ describe("formatReading", () => {
     expect(formatReading(48.25)).toBe("48.3");
     expect(formatReading(null)).toBe("--");
     expect(formatReading(undefined)).toBe("--");
+  });
+});
+
+describe("formatDegrees", () => {
+  it("rounds for the overview tiles", () => {
+    expect(formatDegrees(51.6)).toBe("52");
+    expect(formatDegrees(null)).toBe("--");
   });
 });
 

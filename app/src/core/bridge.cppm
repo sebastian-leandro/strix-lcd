@@ -9,7 +9,9 @@ module;
 
 #include <nlohmann/json.hpp>
 
+#include "appearance.hh"
 #include "config.hh"
+#include "schemas/appearance.hh"
 #include "schemas/parse.hh"
 
 export module StrixLcd.App.Core.Bridge;
@@ -20,6 +22,7 @@ import StrixLcd.Core.Sensors;
 import StrixLcd.Hardware.Fans;
 import StrixLcd.Hardware.Hwmon;
 import StrixLcd.Hardware.Polychrome;
+import StrixLcd.App.Core.Appearance;
 import StrixLcd.App.System.Service;
 import StrixLcd.App.Ui.Window;
 
@@ -34,6 +37,8 @@ export namespace StrixLcd::App::Core {
       Ui::Window::Bind("serviceStatus", ServiceStatus);
       Ui::Window::Bind("setServiceRunning", SetServiceRunning);
       Ui::Window::Bind("setServiceEnabled", SetServiceEnabled);
+      Ui::Window::Bind("loadAppearance", LoadAppearance);
+      Ui::Window::Bind("saveAppearance", SaveAppearance);
     }
 
     public: static nlohmann::json LoadConfig (const nlohmann::json&) {
@@ -88,6 +93,15 @@ export namespace StrixLcd::App::Core {
 
     public: static nlohmann::json SetServiceEnabled (const nlohmann::json& args) {
       System::Service::SetEnabled(args.at(0).get<bool>());
+      return nullptr;
+    }
+
+    public: static nlohmann::json LoadAppearance (const nlohmann::json&) {
+      return Appearance::Load();
+    }
+
+    public: static nlohmann::json SaveAppearance (const nlohmann::json& args) {
+      Appearance::Save(args.at(0).get<SAppearance>());
       return nullptr;
     }
 

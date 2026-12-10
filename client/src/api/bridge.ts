@@ -1,3 +1,4 @@
+import type { Appearance } from "../types/appearance.ts";
 import type { FanReading, LoadedConfig, Reading, ServiceStatus } from "../types/bridge.ts";
 import type { Config, Source } from "../types/config.ts";
 
@@ -9,3 +10,5 @@ export const lightingController = (): Promise<string | null> => window.lightingC
 export const serviceStatus = (): Promise<ServiceStatus> => window.serviceStatus();
 export const setServiceRunning = (running: boolean): Promise<null> => window.setServiceRunning(running);
 export const setServiceEnabled = (enabled: boolean): Promise<null> => window.setServiceEnabled(enabled);
+export const loadAppearance = (): Promise<Appearance> => window.loadAppearance();
+export const saveAppearance = (appearance: Appearance): Promise<null> => window.saveAppearance(appearance);

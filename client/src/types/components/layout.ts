@@ -1,27 +1,31 @@
 import type { ReactNode } from "react";
 
-import type { FanReading, Reading, ServiceStatus } from "../bridge.ts";
+import type { Appearance } from "../appearance.ts";
+import type { Reading, ServiceStatus } from "../bridge.ts";
 import type { Config, Lighting } from "../config.ts";
-import type { Notice, Tab } from "../ui.ts";
+import type { Notice, Panel, Tab } from "../ui.ts";
 
-export interface CardProps {
-  title: string;
-  icon: ReactNode;
-  badge?: string;
+export interface RailProps {
+  tab: Tab;
+  onTab: (tab: Tab) => void;
+  onPanel: (panel: Panel) => void;
+  status: ServiceStatus | null;
+}
+
+export interface PopoverProps {
+  label: string;
+  onClose: () => void;
   children: ReactNode;
 }
 
-export interface HeaderProps {
-  tab: Tab;
-  onTab: (tab: Tab) => void;
-  status: ServiceStatus | null;
-  busy: boolean;
-  error: string | null;
-  onToggleRunning: () => void;
-  onToggleEnabled: () => void;
+export interface PageProps {
+  title: string;
+  subtitle?: string;
+  actions?: ReactNode;
+  children: ReactNode;
 }
 
-export interface FooterProps {
+export interface ChangesProps {
   notice: Notice | null;
   dirty: boolean;
   applying: boolean;
@@ -31,6 +35,33 @@ export interface FooterProps {
   onApply: () => void;
 }
 
+export interface GroupProps {
+  title?: string;
+  accessory?: ReactNode;
+  note?: string;
+  children: ReactNode;
+}
+
+export interface RowProps {
+  label?: string;
+  hint?: string;
+  children: ReactNode;
+}
+
+export interface AppearancePanelProps {
+  appearance: Appearance;
+  error: string | null;
+  onChange: (patch: Partial<Appearance>) => void;
+}
+
+export interface ServicePanelProps {
+  status: ServiceStatus | null;
+  busy: boolean;
+  error: string | null;
+  onToggleRunning: () => void;
+  onToggleEnabled: () => void;
+}
+
 export interface PreviewProps {
   config: Config;
   readings: Reading[];
@@ -38,10 +69,5 @@ export interface PreviewProps {
 
 export interface RingProps {
   lighting: Lighting | null;
-}
-
-export interface GaugesProps {
-  config: Config;
-  fans: FanReading[] | null;
-  temperatures: Reading[];
+  size: number;
 }
