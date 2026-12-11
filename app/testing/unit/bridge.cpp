@@ -93,6 +93,19 @@ TEST(Bridge, ReadsEveryFanChannel) {
   }
 }
 
+TEST(Bridge, ReadsPerformanceTelemetry) {
+  const nlohmann::json performance = Bridge::ReadPerformance({});
+  ASSERT_TRUE(performance.contains("gpu") && performance.contains("cpu"));
+  if (performance["gpu"].is_object()) {
+    EXPECT_TRUE(performance["gpu"].at("name").is_string());
+    EXPECT_TRUE(performance["gpu"].at("fans").is_array());
+  }
+  if (performance["cpu"].is_object()) {
+    EXPECT_FALSE(performance["cpu"].at("cores").empty());
+    EXPECT_TRUE(performance["cpu"].at("temperature").is_number() || performance["cpu"].at("temperature").is_null());
+  }
+}
+
 TEST(Bridge, ReportsTheLightingController) {
   const nlohmann::json firmware = Bridge::LightingController({});
   EXPECT_TRUE(firmware.is_string() || firmware.is_null());

@@ -1,5 +1,6 @@
 import type { Appearance } from "./appearance.ts";
 import type { Config, Source } from "./config.ts";
+import type { Performance } from "./performance.ts";
 
 export type Reading = number | null;
 
@@ -25,6 +26,7 @@ declare global {
     saveConfig: (config: Config) => Promise<null>;
     readSensors: (sources: Source[]) => Promise<Reading[]>;
     readFans: () => Promise<FanReading[]>;
+    readPerformance: () => Promise<Performance>;
     lightingController: () => Promise<string | null>;
     serviceStatus: () => Promise<ServiceStatus>;
     setServiceRunning: (running: boolean) => Promise<null>;

@@ -14,7 +14,7 @@ export function CoolingTile ({ config, fans, temperatures, onOpen }: CoolingTile
   const controlled = config.cooling.length > 0;
 
   return (
-    <Tile label="Cooling" icon={<Fan size={18} className="text-accent" />} onOpen={onOpen} className="col-span-2 gap-4 lg:col-span-3">
+    <Tile label="Cooling" icon={<Fan size={18} className="text-accent" />} onOpen={onOpen} className="col-span-2 gap-4">
       <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-4 overflow-hidden">
         {controlled && config.cooling.map((fan, index) => {
           const celsius = temperatures[index] ?? null;

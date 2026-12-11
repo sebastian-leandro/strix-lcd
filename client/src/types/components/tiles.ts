@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import type { FanReading, Reading, ServiceStatus } from "../bridge.ts";
 import type { Config, Lighting } from "../config.ts";
+import type { Performance } from "../performance.ts";
 import type { SensorTileOption } from "../ui.ts";
 
 export interface TileProps {
@@ -21,6 +22,12 @@ export interface DisplayTileProps {
 export interface SensorTileProps {
   sensor: SensorTileOption;
   reading: Reading | undefined;
+  caption?: string;
+}
+
+export interface PerformanceTileProps {
+  performance: Performance | null;
+  onOpen: () => void;
 }
 
 export interface LightingTileProps {

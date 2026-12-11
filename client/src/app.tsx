@@ -6,6 +6,7 @@ import { CoolingPage } from "./components/pages/cooling.tsx";
 import { DisplayPage } from "./components/pages/display.tsx";
 import { LightingPage } from "./components/pages/lighting.tsx";
 import { OverviewPage } from "./components/pages/overview.tsx";
+import { PerformancePage } from "./components/pages/performance.tsx";
 import { Popover } from "./components/popover.tsx";
 import { Rail } from "./components/rail.tsx";
 import { ServicePanel } from "./components/service.tsx";
@@ -15,6 +16,7 @@ import { useAppearance } from "./hooks/appearance.ts";
 import { useConfig } from "./hooks/config.ts";
 import { useFans } from "./hooks/fans.ts";
 import { useLightingController } from "./hooks/lighting.ts";
+import { usePerformance } from "./hooks/performance.ts";
 import { useSensors } from "./hooks/sensors.ts";
 import { useService } from "./hooks/service.ts";
 
@@ -38,6 +40,7 @@ export default function App() {
     overview,
   );
   const fans = useFans(overview || tab === "cooling");
+  const { performance, history } = usePerformance(overview || tab === "performance");
   const temperatures = useSensors(
     draft?.cooling.map((fan) => fan.source) ?? [],
     overview || tab === "cooling",
@@ -66,6 +69,7 @@ export default function App() {
       {draft && tab === "overview" && (
         <OverviewPage
           config={draft}
+          performance={performance}
           readings={readings}
           sensors={sensors}
           fans={fans}
@@ -84,6 +88,9 @@ export default function App() {
       )}
       {draft && tab === "cooling" && (
         <CoolingPage config={draft} onChange={config.update} actions={changes} fans={fans} temperatures={temperatures} />
+      )}
+      {draft && tab === "performance" && (
+        <PerformancePage performance={performance} history={history} />
       )}
       {panel === "appearance" && (
         <Popover label="Appearance" onClose={() => setPanel(null)}>

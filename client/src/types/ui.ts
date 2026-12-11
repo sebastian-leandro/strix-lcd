@@ -3,7 +3,7 @@ import type { LucideIcon } from "lucide-react";
 import type { CurvePoint, Effect, Source } from "./config.ts";
 
 export type Tone = "info" | "success" | "error";
-export type Tab = "overview" | "display" | "lighting" | "cooling";
+export type Tab = "overview" | "display" | "lighting" | "cooling" | "performance";
 export type Panel = "appearance" | "service";
 
 export interface Option<T> {

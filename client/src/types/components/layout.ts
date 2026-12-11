@@ -71,3 +71,16 @@ export interface RingProps {
   lighting: Lighting | null;
   size: number;
 }
+
+export interface SparklineProps {
+  label: string;
+  values: number[];
+  ceiling: number;
+  unit: string;
+}
+
+export interface StatProps {
+  label: string;
+  value: string;
+  unit?: string;
+}

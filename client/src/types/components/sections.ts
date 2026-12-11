@@ -1,5 +1,6 @@
 import type { FanReading, Reading } from "../bridge.ts";
 import type { Config, FanChannel } from "../config.ts";
+import type { CpuTelemetry, GpuTelemetry, PerformanceHistory } from "../performance.ts";
 
 export interface SectionProps {
   config: Config;
@@ -21,4 +22,14 @@ export interface FanCardProps {
   celsius: Reading;
   onChange: (patch: Partial<FanChannel>) => void;
   onRemove: () => void;
+}
+
+export interface GpuSectionProps {
+  gpu: GpuTelemetry | null;
+  history: PerformanceHistory;
+}
+
+export interface CpuSectionProps {
+  cpu: CpuTelemetry | null;
+  history: PerformanceHistory;
 }

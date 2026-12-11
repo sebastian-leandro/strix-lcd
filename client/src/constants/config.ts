@@ -1,4 +1,4 @@
-import { CircleGauge, Cpu, Fan, Gpu, HardDrive, LayoutGrid, Lightbulb } from "lucide-react";
+import { CircleGauge, Cpu, Fan, Gauge, Gpu, HardDrive, LayoutGrid, Lightbulb } from "lucide-react";
 
 import type { CurvePoint, Lighting, Mode, SensorSlot, Source } from "../types/config.ts";
 import type { CurvePreset, EffectOption, Option, SensorTileOption, TabOption } from "../types/ui.ts";
@@ -50,7 +50,8 @@ export const TABS: TabOption[] = [
   { value: "overview", label: "Overview", icon: LayoutGrid },
   { value: "display", label: "Display", icon: CircleGauge },
   { value: "lighting", label: "Lighting", icon: Lightbulb },
-  { value: "cooling", label: "Cooling", icon: Fan }
+  { value: "cooling", label: "Cooling", icon: Fan },
+  { value: "performance", label: "Performance", icon: Gauge }
 ];
 
 export const EFFECTS: EffectOption[] = [
